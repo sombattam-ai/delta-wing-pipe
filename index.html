@@ -1,0 +1,282 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Delta wing ในท่อกลม_V4</title>
+<meta name="claude:search" content="โมเดล 3 มิติแบบโต้ตอบของท่อกลมติดปีกเดลต้า (delta wing) สำหรับศึกษาการถ่ายเทความร้อน ปรับจำนวนปีก มุมปะทะ PR BR และ SR ดู periodic domain หน้ากรวย แยกดูเฉพาะ computational domain และภาพตัด">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* layout: title, controls grid, view buttons, 3D canvas, readouts, two section drawings */
+:root{--bg:#faf9f5;--card:#ffffff;--fg:#1f2328;--mut:#666b73;--line:#d3d1ca;--acc:#14558f;--accbg:#e6f0fb;
+--wing:#ee9b22;--wingd:#c25e00;--dom:#7b6fd0;--warn:#a4440f;--warnbg:#fdeee0;
+--f:"IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181b;--card:#1e2125;--fg:#e8e6e1;--mut:#a2a7af;--line:#3a3e44;--acc:#8cc2f5;--accbg:#1d3147;--wing:#d69a48;--wingd:#ff9a1f;--dom:#a79cf0;--warn:#ffb98a;--warnbg:#3b2517;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16181b;--card:#1e2125;--fg:#e8e6e1;--mut:#a2a7af;--line:#3a3e44;--acc:#8cc2f5;--accbg:#1d3147;--wing:#d69a48;--wingd:#ff9a1f;--dom:#a79cf0;--warn:#ffb98a;--warnbg:#3b2517;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:14px/1.55 var(--f)}
+main{max-width:940px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:21px;font-weight:600;margin:0}
+h2{font-size:15px;font-weight:600;margin:26px 0 8px}
+.sub{color:var(--mut);margin:4px 0 16px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px 28px}
+.row{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px;min-width:0}
+.seg{display:flex;gap:5px;flex-wrap:wrap}
+.seg button{padding:5px 9px}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sl{display:flex;align-items:center;gap:10px;min-width:0}
+.sl input{flex:1;min-width:0;accent-color:var(--acc)}
+output{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 10px}
+.bar label{color:var(--mut);display:flex;gap:6px;align-items:center}
+.bar .chk{margin-left:auto}
+#only{border-color:var(--dom)}
+.bar input:disabled{cursor:default}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0}
+#c3{display:block;width:100%;height:480px;touch-action:none;cursor:grab}
+#warn{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.stat{padding:8px 11px}
+.stat span{display:block;color:var(--mut);font-size:12px}
+.stat b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px}
+figure{margin:0;padding:10px}
+figcaption{color:var(--mut);font-size:12.5px}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--fg);font:12px var(--f)}
+</style>
+
+<main>
+<h1>Delta wing ในท่อกลม — periodic domain</h1>
+<p class="sub">D = 50 mm, R = 25 mm · ปีกแบบแผ่นบาง ฐานติดผนังท่อ · ลากที่รูปเพื่อหมุน เลื่อนล้อเมาส์เพื่อซูม</p>
+
+<div class="ctl" id="ctl"></div>
+
+<div class="bar">
+  <button data-view="iso">3D</button><button data-view="top">มองด้านบน</button><button data-view="front">มองตามการไหล</button><button data-view="side">มองด้านข้าง</button>
+  <button id="only" aria-pressed="false">เฉพาะโดเมน</button>
+  <label class="chk"><input type="checkbox" id="nb" checked> แสดงส่วนข้างเคียง</label>
+</div>
+<div class="box"><canvas id="c3" tabindex="0" aria-label="โมเดลสามมิติของท่อและปีกเดลต้า ใช้ปุ่มลูกศรเพื่อหมุน"></canvas></div>
+<div id="warn" hidden></div>
+<div class="stats" id="geo"></div>
+
+<h2>ภาพตัด</h2>
+<div class="two">
+  <figure class="box"><svg id="xs" viewBox="0 0 380 320"></svg><figcaption>หน้าตัดท่อ (มองตามการไหล) พื้นที่สีม่วงคือ sector ของโดเมน ปีกสีเข้มคือส่วนที่อยู่ในโดเมน</figcaption></figure>
+  <figure class="box"><svg id="ls" viewBox="0 0 380 320"></svg><figcaption>ครึ่งบนของระนาบกลางปีก พื้นที่สีม่วงคือ 1 pitch หน้าทางเข้าและทางออกเป็นกรวยมุม α</figcaption></figure>
+</div>
+
+</main>
+
+<script>
+const D=50,R=25,PI=Math.PI,rad=d=>d*PI/180;
+const S={n:2,a:45,pr:1.0,br:0.4,sr:0.1,dir:'up'};
+const SECTOR={2:90,3:120,4:90,5:72};
+const $=id=>document.getElementById(id);
+
+/* ---------- controls ---------- */
+const SEG=[['n','จำนวนปีก n',[[2,'2'],[3,'3'],[4,'4'],[5,'5']]],
+['a','มุมปะทะ α',[[30,'30°'],[45,'45°'],[60,'60°']]],
+['pr','PR = P/D',[[0.5,'0.5'],[1,'1.0'],[1.5,'1.5']]],
+['br','BR = b/D',[[0.2,'0.2'],[0.3,'0.3'],[0.4,'0.4'],[0.5,'0.5'],[0.6,'0.6'],[0.7,'0.7']]],
+['sr','SR = s/D',[[0,'0'],[0.1,'0.1'],[0.15,'0.15'],[0.2,'0.2']]],
+['dir','ปลายแหลมชี้',[['up','Forward'],['down','Backward']]]];
+SEG.forEach(([k,label,opts])=>{
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML=`<span>${label}</span><div class="seg" role="group" aria-label="${label}"></div>`;
+  opts.forEach(([v,t])=>{const b=document.createElement('button');b.id=`${k}-${v}`;b.textContent=t;b.setAttribute('aria-pressed',S[k]===v);
+    b.onclick=()=>{S[k]=v;[...b.parentNode.children].forEach(c=>c.setAttribute('aria-pressed',c===b));update()};row.lastChild.append(b)});
+  $('ctl').append(row);
+});
+/* ---------- geometry ---------- */
+function G(){
+  const s=S.sr*D,b=S.br*D,P=S.pr*D,h=R-s/2,t=Math.tan(rad(S.a)),L=h/t,uc=Math.sqrt(R*R-b*b/4),del=Math.asin(b/D)*180/PI;
+  const Af=0.5*b*(uc-s/2)+R*R*Math.asin(b/D)-(b/2)*uc;
+  const sg=S.dir==='up'?1:-1,dev=(R-uc)/t,d=P/2,gap=sg>0?Math.min(d-dev,P-d):Math.min(d,P-d-dev),rise=sg*R/t;
+  return{s,b,P,h,t,L,uc,del,Af,sg,d,gap,rise,xmin:Math.min(0,rise),xmax:P+Math.max(0,rise),theta:SECTOR[S.n],overlap:2*del>360/S.n};
+}
+/* point on a wing: u = radial, v = tangential, phi = wing centre angle */
+function wp(g,x0,phi,u,v){
+  const c=Math.cos(phi),sn=Math.sin(phi);
+  return[x0+g.sg*u/g.t,u*sn+v*c,u*c-v*sn];
+}
+function wingMesh(g,x0,phi){
+  const out=[],NV=10,NT=6,p=(i,j)=>{const v=-g.b/2+g.b*i/NV,t=j/NT,ua=Math.sqrt(R*R-v*v);return wp(g,x0,phi,g.s/2+t*(ua-g.s/2),t*v)};
+  for(let i=0;i<NV;i++)for(let j=0;j<NT;j++)out.push(j?[p(i,j),p(i,j+1),p(i+1,j+1),p(i+1,j)]:[p(i,0),p(i,1),p(i+1,1)]);
+  return out;
+}
+function wingOutline(g,x0,phi){
+  const pts=[wp(g,x0,phi,g.s/2,0)];
+  for(let i=0;i<=16;i++){const v=-g.b/2+g.b*i/16;pts.push(wp(g,x0,phi,Math.sqrt(R*R-v*v),v))}
+  return pts.map((p,i)=>[p,pts[(i+1)%pts.length]]);
+}
+function clip(poly,f){
+  const out=[];
+  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],fa=f(a),fb=f(b);
+    if(fa>=-1e-7)out.push(a);
+    if((fa>1e-7&&fb<-1e-7)||(fa<-1e-7&&fb>1e-7)){const t=fa/(fa-fb);out.push(a.map((v,k)=>v+t*(b[k]-v)))}}
+  return out;
+}
+/* only the two sector sides cut the wing: it sits wholly between the two cones */
+function sectorPlanes(g){
+  const a=rad(90),b=rad(90+g.theta);
+  return[p=>p[1]*Math.cos(a)-p[2]*Math.sin(a),p=>p[2]*Math.sin(b)-p[1]*Math.cos(b)];
+}
+/* point on a conical periodic face (half-angle α about the tube axis); x0 = apex position */
+function face(g,x0,deg,r=R){
+  return[x0+g.sg*r/g.t,r*Math.sin(rad(deg)),r*Math.cos(rad(deg))];
+}
+
+/* ---------- 3D view ---------- */
+const cv=$('c3'),cx=cv.getContext('2d');
+const VIEWS={iso:[-38,22],top:[0,90],front:[-90,0],side:[0,0]};
+let az=-38,el=22,zoom=1,only=false;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function draw(){
+  const g=G(),w=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;
+  cv.width=w*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,H);
+  const nb=!only&&$('nb').checked,x1=g.xmin-(nb?g.P:0),x2=g.xmax+(nb?g.P:0);
+  const a=rad(az),e=rad(el),rt=[Math.cos(a),0,-Math.sin(a)],up=[-Math.sin(e)*Math.sin(a),Math.cos(e),-Math.sin(e)*Math.cos(a)],
+    dv=[Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a)];
+  const dot=(p,q)=>(p[0]-(g.xmin+g.xmax)/2)*q[0]+p[1]*q[1]+p[2]*q[2];
+  const ex=(x2-x1)/2;
+  const need_w=Math.abs(rt[0])*ex*2+2*R*Math.hypot(rt[1],rt[2]),need_h=Math.abs(up[0])*ex*2+2*R*Math.hypot(up[1],up[2]);
+  let k=Math.min((w-60)/need_w,(H-90)/need_h),mx=0,my=0;
+  /* lowest point of the sector, for the flow arrow */
+  let low=0;for(let d=90;d<=90+g.theta;d+=3)low=Math.min(low,R*Math.sin(rad(d)));
+  const ya=only?low-6:-R-6;
+  if(only){ /* fit the view to the domain itself */
+    const pts=[[g.xmin,ya,0],[g.rise,R+9,0],[g.rise+g.P,R+9,0]];
+    for(const x of[0,g.P]){pts.push([x,0,0]);for(let d=90;d<=90+g.theta;d+=3)pts.push(face(g,x,d))}
+    const X=pts.map(p=>dot(p,rt)),Y=pts.map(p=>dot(p,up)),x0=Math.min(...X),x9=Math.max(...X),y0=Math.min(...Y),y9=Math.max(...Y);
+    k=Math.min((w-60)/(x9-x0),(H-90)/(y9-y0));mx=(x0+x9)/2;my=(y0+y9)/2;
+  }
+  k*=zoom;
+  const pr=p=>[w/2+(dot(p,rt)-mx)*k,H/2-(only?0:10)-(dot(p,up)-my)*k];
+  const cw=css('--wing'),cin=css('--wingd'),cd=css('--dom'),mut=css('--mut'),fg=css('--fg');
+  const items=[];
+  const add=(pts,fill,alpha,stroke)=>items.push({pts,fill,alpha,stroke,z:pts.reduce((s,p)=>s+dot(p,dv),0)/pts.length});
+  const line=(p,q,col,alpha,wid=1)=>items.push({line:[p,q],col,alpha,wid,z:(dot(p,dv)+dot(q,dv))/2+0.4});
+  const cyl=(x,deg,r=R)=>[x,r*Math.sin(rad(deg)),r*Math.cos(rad(deg))];
+  /* tube */
+  if(nb){for(let d=0;d<360;d+=10){line(cyl(x1,d),cyl(x1,d+10),mut,.45);line(cyl(x2,d),cyl(x2,d+10),mut,.45);add([cyl(x1,d),cyl(x2,d),cyl(x2,d+10),cyl(x1,d+10)],mut,.025)}
+    for(let d=0;d<360;d+=45)line(cyl(x1,d),cyl(x2,d),mut,.18)}
+  /* domain */
+  const t0=90,t1=90+g.theta,N=g.theta/3,axis0=[0,0,0],axisP=[g.P,0,0];
+  for(let i=0;i<N;i++){const d=t0+g.theta*i/N,d2=t0+g.theta*(i+1)/N;
+    add([face(g,0,d),face(g,g.P,d),face(g,g.P,d2),face(g,0,d2)],cd,.09);
+    for(const x of[0,g.P]){add([[x,0,0],face(g,x,d),face(g,x,d2)],cd,.11);line(face(g,x,d),face(g,x,d2),cd,1,1.6)}}
+  for(const d of[t0,t1]){add([axis0,axisP,face(g,g.P,d),face(g,0,d)],cd,.07);line(face(g,0,d),face(g,g.P,d),cd,1,1.4);line(axis0,face(g,0,d),cd,1,1.4);line(axisP,face(g,g.P,d),cd,1,1.4)}
+  for(const x of[0,g.P]){
+    for(const r of[R/3,2*R/3])for(let i=0;i<N;i++)line(face(g,x,t0+3*i,r),face(g,x,t0+3*i+3,r),cd,.55,.8);
+    for(let a=t0+18;a<t1;a+=18)line([x,0,0],face(g,x,a),cd,.45,.8)}
+  line(axis0,axisP,cd,1,1.4);
+  /* wings: pitch j=0 lies wholly between the two cones */
+  const planes=sectorPlanes(g);
+  for(let j=-1;j<=1;j++){const x0=g.d+j*g.P;
+    if(j&&!nb)continue;
+    for(let i=0;i<S.n;i++){const phi=rad(90+i*360/S.n);
+      for(const poly of wingMesh(g,x0,phi)){
+        if(!j){let q=poly;for(const f of planes){q=clip(q,f);if(q.length<3)break}
+          if(q.length>2)add(q,cin,.95,cin)}
+        if(nb)add(poly,cw,.2);
+      }
+      if(j)continue;
+      for(const[p,qq]of[...wingOutline(g,x0,phi),[wp(g,x0,phi,g.s/2,0),wp(g,x0,phi,R,0)]]){
+        let seg=[p,qq],ok=true;
+        for(const f of planes){const fa=f(seg[0]),fb=f(seg[1]);if(fa<-1e-6&&fb<-1e-6){ok=false;break}
+          if(fa<-1e-6||fb<-1e-6){const t=fa/(fa-fb),c=seg[0].map((v,n)=>v+t*(seg[1][n]-v));seg=fa<0?[c,seg[1]]:[seg[0],c]}}
+        if(ok)line(seg[0],seg[1],fg,.55,.8);
+      }
+    }
+  }
+  items.sort((p,q)=>p.z-q.z);
+  for(const it of items){cx.globalAlpha=it.alpha;cx.beginPath();
+    (it.line||it.pts).forEach((p,i)=>{const[X,Y]=pr(p);i?cx.lineTo(X,Y):cx.moveTo(X,Y)});
+    if(it.line){cx.strokeStyle=it.col;cx.lineWidth=it.wid;cx.stroke()}
+    else{cx.closePath();cx.fillStyle=it.fill;cx.fill();if(it.stroke){cx.strokeStyle=it.stroke;cx.lineWidth=.6;cx.stroke()}}}
+  cx.globalAlpha=1;
+  /* labels */
+  const font=css('--f');cx.font=`12px ${font}`;cx.textAlign='center';cx.fillStyle=fg;
+  const arrow=(p,q,col)=>{const A=pr(p),B=pr(q),an=Math.atan2(B[1]-A[1],B[0]-A[0]);if(Math.hypot(B[0]-A[0],B[1]-A[1])<8)return false;
+    cx.strokeStyle=cx.fillStyle=col;cx.lineWidth=2;cx.beginPath();cx.moveTo(...A);cx.lineTo(...B);cx.stroke();
+    cx.beginPath();cx.moveTo(...B);cx.lineTo(B[0]-9*Math.cos(an-.45),B[1]-9*Math.sin(an-.45));cx.lineTo(B[0]-9*Math.cos(an+.45),B[1]-9*Math.sin(an+.45));cx.fill();return true};
+  if(Math.abs(rt[0])>.2){
+    const y=ya,acc=css('--acc');
+    if(arrow([x1,y,0],[x1+18,y,0],acc)){const q=pr([x1+9,y,0]);cx.fillStyle=acc;cx.fillText('flow',q[0],q[1]+16)}
+    const A=pr([g.rise,R+5,0]),B=pr([g.rise+g.P,R+5,0]);cx.strokeStyle=cx.fillStyle=cd;cx.lineWidth=1.2;cx.beginPath();cx.moveTo(...A);cx.lineTo(...B);cx.stroke();
+    cx.fillText(`P = ${g.P} mm`,(A[0]+B[0])/2,(A[1]+B[1])/2-7);
+  }
+  cx.fillStyle=mut;cx.textAlign='left';cx.fillText(`โดเมน ${g.theta}° × P หน้ากรวย ${S.a}°  ${only?'(แสดงเฉพาะภายในโดเมน)':'(สีเข้ม = ในโดเมน)'}`,12,20);
+}
+let drag=null;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;az-=(e.clientX-drag[0])*.4;el=Math.max(-90,Math.min(90,el+(e.clientY-drag[1])*.4));drag=[e.clientX,e.clientY];mark(null);draw()};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));draw()},{passive:false});
+cv.onkeydown=e=>{const m={ArrowLeft:[5,0],ArrowRight:[-5,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];if(!m)return;e.preventDefault();az+=m[0];el=Math.max(-90,Math.min(90,el+m[1]));mark(null);draw()};
+const vb=[...document.querySelectorAll('[data-view]')];
+function mark(v){vb.forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v))}
+vb.forEach(b=>b.onclick=()=>{[az,el]=VIEWS[b.dataset.view];zoom=1;mark(b.dataset.view);draw()});
+$('nb').onchange=draw;
+$('only').onclick=()=>{only=!only;$('only').setAttribute('aria-pressed',only);$('nb').disabled=only;zoom=1;draw()};
+
+/* ---------- 2D drawings ---------- */
+const ln=(x1,y1,x2,y2,c='var(--mut)',w=1,d='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${d}"/>`;
+const tx=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+function cross(g){
+  const cxx=190,cy=160,k=4.8,pt=(r,d)=>[cxx+r*k*Math.cos(rad(d)),cy-r*k*Math.sin(rad(d))];
+  const [a0,b0]=[pt(R,90),pt(R,90+g.theta)];
+  let o=`<path d="M${cxx} ${cy}L${a0}A${R*k} ${R*k} 0 0 0 ${b0}Z" fill="var(--dom)" fill-opacity=".2" stroke="var(--dom)"/>`;
+  const polys=Array.from({length:S.n},(_,i)=>wingOutline(g,0,rad(90+i*360/S.n)).map(([q])=>`${cxx+q[2]*k},${cy-q[1]*k}`).join(' '));
+  for(const p of polys)o+=`<polygon points="${p}" fill="var(--wing)" fill-opacity=".4" stroke="var(--fg)" stroke-width=".8"/>`;
+  o+=`<clipPath id="sec"><path d="M${cxx} ${cy}L${a0}A${R*k} ${R*k} 0 0 0 ${b0}Z"/></clipPath><g clip-path="url(#sec)">`+polys.map(p=>`<polygon points="${p}" fill="var(--wingd)" stroke="var(--fg)" stroke-width=".8"/>`).join('')+'</g>';
+  o+=`<circle cx="${cxx}" cy="${cy}" r="${R*k}" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
+  const yb=cy-g.uc*k,xa=cxx-g.b/2*k,xb=cxx+g.b/2*k;
+  o+=ln(xa,yb,xa,22)+ln(xb,yb,xb,22)+ln(xa,26,xb,26,'var(--fg)')+tx(cxx,18,`b = ${g.b} mm`);
+  const ar=pt(8,90),br=pt(8,90+g.theta);
+  o+=`<path d="M${ar}A${8*k} ${8*k} 0 0 0 ${br}" fill="none" stroke="var(--dom)" stroke-width="1.5"/>`;
+  const lp=pt(14,90+g.theta/2);o+=tx(lp[0],lp[1],`θ = ${g.theta}°`);
+  if(S.n%2===0&&S.n===2){const h=g.s/2*k,x=cxx+34;o+=ln(cxx,cy-h,x+6,cy-h)+ln(cxx,cy+h,x+6,cy+h)+ln(x,cy-h,x,cy+h,'var(--fg)',1.2)+tx(x+10,cy+4,`s = ${g.s} mm`,'start')}
+  else{if(g.s)o+=`<circle cx="${cxx}" cy="${cy}" r="${g.s/2*k}" fill="none" stroke="var(--fg)" stroke-dasharray="3 3"/>`;o+=tx(cxx,312,`วงเส้นประกลางท่อ: เส้นผ่านศูนย์กลาง s = ${g.s} mm`)}
+  $('xs').innerHTML=o;
+}
+function longi(g){
+  const x1=g.xmin-g.P*.3,x2=g.xmax+g.P*.3,k=Math.min(350/(x2-x1),7),X=x=>190+(x-(x1+x2)/2)*k,yc=235,Y=r=>yc-r*k;
+  let o=`<defs><clipPath id="cl"><rect x="${X(x1)}" y="${Y(R)}" width="${(x2-x1)*k}" height="${R*k}"/></clipPath></defs>`;
+  o+=`<polygon points="${X(0)},${Y(0)} ${X(g.rise)},${Y(R)} ${X(g.rise+g.P)},${Y(R)} ${X(g.P)},${Y(0)}" fill="var(--dom)" fill-opacity=".18" stroke="var(--dom)" stroke-width="1.5"/>`;
+  o+=ln(X(x1),Y(R),X(x2),Y(R),'var(--acc)',2)+ln(X(x1),Y(0),X(x2),Y(0),'var(--mut)',1,'8 4');
+  o+='<g clip-path="url(#cl)">';
+  for(let j=-8;j<=8;j++){const x0=g.d+j*g.P,a=wp(g,x0,PI/2,g.s/2,0),b=wp(g,x0,PI/2,R,0);o+=ln(X(a[0]),Y(a[1]),X(b[0]),Y(b[1]),j?'var(--wing)':'var(--wingd)',j?3:4.5)}
+  o+='</g>';
+  const a=wp(g,g.d,PI/2,g.s/2,0),dir=g.sg,r=24,al=rad(S.a);
+  o+=ln(X(a[0]),Y(a[1]),X(a[0])+dir*40,Y(a[1]),'var(--fg)')+`<path d="M${X(a[0])+dir*r} ${Y(a[1])}A${r} ${r} 0 0 ${dir>0?0:1} ${X(a[0])+dir*r*Math.cos(al)} ${Y(a[1])-r*Math.sin(al)}" fill="none" stroke="var(--fg)"/>`;
+  o+=tx(X(a[0])+dir*44,Y(a[1])-5,`α = ${S.a}°`,dir>0?'start':'end');
+  const yd=Y(R)-16,xa=X(g.rise),xb=X(g.rise+g.P);o+=ln(xa,yd,xb,yd,'var(--fg)')+ln(xa,yd-5,xa,Y(R))+ln(xb,yd-5,xb,Y(R))+tx((xa+xb)/2,yd-6,`P = ${g.P} mm`);
+  o+=tx(190,yc+22,`h = R − s/2 = ${g.h} mm · ความยาวตามแกน L = ${g.L.toFixed(2)} mm`);
+  o+=ln(150,yc+42,225,yc+42,'var(--acc)',1.5)+`<path d="M232 ${yc+42}l-10 -4v8z" fill="var(--acc)"/>`+tx(142,yc+46,'flow','end');
+  $('ls').innerHTML=o;
+}
+
+/* ---------- readouts ---------- */
+const cards=(id,rows)=>$(id).innerHTML=rows.map(([k,v])=>`<div class="box stat"><span>${k}</span><b>${v}</b></div>`).join('');
+function update(){
+  const g=G();
+  cards('geo',[['ฐานปีก b',g.b+' mm'],['ช่องว่างกลางท่อ s',g.s+' mm'],['ความสูงตามรัศมี h',g.h+' mm'],['Pitch P',g.P+' mm'],
+    ['ความยาวตามแกน L',g.L.toFixed(2)+' mm'],['ความยาวเอียง h/sin α',(g.h/Math.sin(rad(S.a))).toFixed(2)+' mm'],
+    ['ช่องว่างตามแกน ปีก–หน้ากรวย (ต่ำสุด)',g.gap.toFixed(2)+' mm'],
+    ['พื้นที่แผ่นปีก 1 ด้าน',(g.Af/Math.sin(rad(S.a))).toFixed(1)+' mm²'],
+    ['พื้นที่ขวางการไหล / หน้าตัดท่อ',g.overlap?'ปีกซ้อนกัน':(100*S.n*g.Af/(PI*R*R)).toFixed(1)+' %']]);
+  const w=[];
+  if(g.overlap)w.push(`ปีกที่อยู่ติดกันตัดกันบริเวณฐาน: ฐาน 1 ปีกกินมุม ${(2*g.del).toFixed(1)}° แต่ระยะห่างระหว่างปีกมีเพียง ${360/S.n}° ควรทบทวนกรณี n = ${S.n}, BR = ${S.br} ก่อนสร้างเมช`);
+  else if(360/S.n-2*g.del<3)w.push(`ช่องว่างระหว่างฐานปีกที่ติดกันเหลือเพียง ${(360/S.n-2*g.del).toFixed(1)}° ที่ผนังท่อ เมชบริเวณนี้ต้องละเอียด`);
+  if(g.gap<1)w.push(`มุมฐานปีกอยู่ใกล้หน้ากรวยมาก เหลือ ${g.gap.toFixed(2)} mm ตามแนวแกน เมชบริเวณนี้ต้องละเอียด`);
+  $('warn').hidden=!w.length;$('warn').innerHTML=w.join('<br>');
+  cross(g);longi(g);draw();
+}
+mark('iso');update();
+new ResizeObserver(draw).observe(cv);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+
+</body></html>
